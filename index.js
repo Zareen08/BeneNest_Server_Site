@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
+
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 
 const app = express();
@@ -27,7 +28,22 @@ async function run() {
     const db = client.db('BeneNestDB');
     const categoryCollection = db.collection('categories');
     const scholarshipCollection = db.collection('scholarships');
+    const applicationsCollection = db.collection('applications');
 
+
+
+    
+
+  
+   
+   
+
+
+    app.get('/scholarships/:id', async (req, res) => {
+    const id = req.params.id;
+    const result = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
+    res.send(result);
+    });
     
     app.post('/scholarships', async (req, res) => {
   try {
@@ -38,15 +54,42 @@ async function run() {
   }
 });
 
-    app.get('/scholarships', async (req, res) => {
-      try {
-        const result = await scholarshipCollection.find().toArray();
-        res.send(result);
-      } catch (err) {
-        console.error(' Failed to fetch categories:', err);
-        res.status(500).send({ error: 'Failed to fetch scholarships' });
-      }
-    });
+
+app.get('/scholarships', async (req, res) => {
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 6;
+  const skip = (page - 1) * limit;
+
+  const total = await scholarshipCollection.estimatedDocumentCount();
+  const scholarships = await scholarshipCollection.find().skip(skip).limit(limit).toArray();
+
+  res.send({
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+    data: scholarships
+  });
+});
+
+   
+app.get('/top-scholarships', async (req, res) => {
+  try {
+    const result = await client
+      .db('BeneNestDB')
+      .collection('scholarships')
+      .find({})
+      .sort({ applicationFees: 1, postDate: -1 }) 
+      .limit(6)
+      .toArray();
+
+    res.send(result);
+  } catch (err) {
+    console.error('Error fetching top scholarships:', err);
+    res.status(500).send({ error: 'Internal Server Error' });
+  }
+});
+
 
     app.get('/categories', async (req, res) => {
       try {
