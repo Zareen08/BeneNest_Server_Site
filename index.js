@@ -26,6 +26,27 @@ async function run() {
 
     const db = client.db('BeneNestDB');
     const categoryCollection = db.collection('categories');
+    const scholarshipCollection = db.collection('scholarships');
+
+    
+    app.post('/scholarships', async (req, res) => {
+  try {
+    const result = await scholarshipCollection.insertOne(req.body);
+    res.send({ insertedId: result.insertedId });
+  } catch (err) {
+    res.status(500).send({ message: 'Failed to add scholarship' });
+  }
+});
+
+    app.get('/scholarships', async (req, res) => {
+      try {
+        const result = await scholarshipCollection.find().toArray();
+        res.send(result);
+      } catch (err) {
+        console.error(' Failed to fetch categories:', err);
+        res.status(500).send({ error: 'Failed to fetch scholarships' });
+      }
+    });
 
     app.get('/categories', async (req, res) => {
       try {
