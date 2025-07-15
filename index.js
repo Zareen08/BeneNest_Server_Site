@@ -83,7 +83,84 @@ async function run() {
   }
 });
 
+app.put('/applications/:id/cancel', async (req, res) => {
+  try {
+    const id = req.params.id;
 
+    // Update the applicationStatus to 'Rejected'
+    const result = await applicationsCollection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: { applicationStatus: 'Rejected' } }
+    );
+
+    if (result.modifiedCount === 1) {
+      res.send({ message: 'Application cancelled successfully' });
+    } else {
+      res.status(404).send({ message: 'Application not found or already cancelled' });
+    }
+  } catch (err) {
+    console.error('Error cancelling application:', err);
+    res.status(500).send({ message: 'Internal server error' });
+  }
+});
+
+
+app.delete('/applications/:id', async (req, res) => {
+  try {
+    const id = req.params.id;
+    const result = await applicationsCollection.deleteOne({ _id: new ObjectId(id) });
+    if (result.deletedCount > 0) res.send({ message: 'Deleted' });
+    else res.status(404).send({ message: 'Not found' });
+  } catch (err) {
+    console.error('Error deleting application:', err);
+    res.status(500).send({ message: 'Internal server error' });
+  }
+});
+    app.post('/applications', async (req, res) => {
+      try {
+        const data = req.body;
+        const result = await applicationsCollection.insertOne(data);
+        res.send({ insertedId: result.insertedId });
+      } catch (err) {
+        res.status(500).send({ message: 'Failed to submit application' });
+      }
+    });
+
+    //  Reviews
+    app.get('/reviews', async (req, res) => {
+      const userEmail = req.query.userEmail;
+      const reviews = await reviewCollection.find({ userEmail }).toArray();
+      res.send(reviews);
+    });
+
+    app.post('/reviews', async (req, res) => {
+  try {
+    const review = req.body;
+    const result = await reviewCollection.insertOne(review);
+    res.send({ insertedId: result.insertedId });
+  } catch (err) {
+    console.error('Error creating review:', err);
+    res.status(500).send({ message: 'Failed to add review' });
+  }
+});
+
+    app.put('/reviews/:id', async (req, res) => {
+      const id = req.params.id;
+      const { rating, comment } = req.body;
+      const result = await reviewCollection.findOneAndUpdate(
+        { _id: new ObjectId(id) },
+        { $set: { rating, comment } },
+        { returnDocument: 'after' }
+      );
+      res.send(result.value);
+    });
+
+    app.delete('/reviews/:id', async (req, res) => {
+      const id = req.params.id;
+      const result = await reviewCollection.deleteOne({ _id: new ObjectId(id) });
+      if (result.deletedCount > 0) res.send({ message: 'Deleted' });
+      else res.status(404).send({ message: 'Not found' });
+    });
 
     //  Users
     app.get('/users/:email', async (req, res) => {
