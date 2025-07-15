@@ -132,7 +132,20 @@ app.delete('/applications/:id', async (req, res) => {
       const reviews = await reviewCollection.find({ userEmail }).toArray();
       res.send(reviews);
     });
+   
 
+    app.get('/reviews/:scholarshipId', async (req, res) => {
+  try {
+    const scholarshipId = req.params.scholarshipId;
+    const reviews = await reviewCollection
+      .find({ scholarshipId })  
+      .toArray();
+    res.send(reviews);
+  } catch (err) {
+    console.error('Failed to fetch reviews by scholarshipId:', err);
+    res.status(500).send({ message: 'Internal server error' });
+  }
+});
     app.post('/reviews', async (req, res) => {
   try {
     const review = req.body;
@@ -249,7 +262,7 @@ app.delete('/applications/:id', async (req, res) => {
       }
     });
 
-    // ✅ Categories
+    //  Categories
     app.get('/categories', async (req, res) => {
       try {
         const result = await categoryCollection.find().toArray();
