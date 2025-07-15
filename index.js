@@ -29,14 +29,42 @@ async function run() {
     const categoryCollection = db.collection('categories');
     const scholarshipCollection = db.collection('scholarships');
     const applicationsCollection = db.collection('applications');
+    const userCollection = db.collection('users');
+    const reviewCollection = db.collection('reviews');
 
 
 
     
-
+   
   
    
-   
+   app.post('/applications', async (req, res) => {
+   const data = req.body;
+   const result = await applicationsCollection.insertOne(data);
+   res.send(result);
+   });
+
+
+
+    app.get('/users/:email', async (req, res) => {
+  const email = req.params.email;
+  const user = await userCollection.findOne({ email });
+  if (!user) return res.status(404).send({ message: 'User not found' });
+  res.send(user);
+});
+
+
+
+app.put('/users/:email', async (req, res) => {
+  const email = req.params.email;
+  const { name, photoURL } = req.body;
+  const result = await userCollection.updateOne(
+    { email },
+    { $set: { name, photoURL } }
+  );
+  res.send(result);
+});
+
 
 
     app.get('/scholarships/:id', async (req, res) => {
@@ -56,20 +84,34 @@ async function run() {
 
 
 app.get('/scholarships', async (req, res) => {
-  const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 6;
-  const skip = (page - 1) * limit;
+  try {
+    const { scholarshipCategory, page = 1, limit = 6 } = req.query;
 
-  const total = await scholarshipCollection.estimatedDocumentCount();
-  const scholarships = await scholarshipCollection.find().skip(skip).limit(limit).toArray();
+    const query = {};
+    if (scholarshipCategory) {
+      query.scholarshipCategory = scholarshipCategory;
+    }
 
-  res.send({
-    total,
-    page,
-    limit,
-    totalPages: Math.ceil(total / limit),
-    data: scholarships
-  });
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    const total = await scholarshipCollection.countDocuments(query);
+    const scholarships = await scholarshipCollection
+      .find(query)
+      .skip(skip)
+      .limit(parseInt(limit))
+      .toArray();
+
+    res.send({
+      total,
+      page: parseInt(page),
+      limit: parseInt(limit),
+      totalPages: Math.ceil(total / limit),
+      data: scholarships,
+    });
+  } catch (error) {
+    console.error('Error fetching scholarships:', error);
+    res.status(500).send({ message: 'Internal server error' });
+  }
 });
 
    
