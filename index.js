@@ -1,8 +1,8 @@
 // CommonJS backend 
-
+const dotenv = require('dotenv');
 const express = require('express');
 const cors = require('cors');
-const dotenv = require('dotenv');
+
 const Stripe = require('stripe');
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 
@@ -10,9 +10,15 @@ dotenv.config();
 
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const app = express();
+const jwt = require('jsonwebtoken');
 const port = process.env.PORT || 4000;
 
-app.use(cors());
+app.use(cors({
+  origin:['https://benenest-91d83.web.app/',
+    'http://localhost:5173'
+  ],
+  credentials: true
+}));
 app.use(express.json());
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.qvrobjq.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
@@ -28,7 +34,7 @@ const client = new MongoClient(uri, {
 // Collections
 async function connectDB() {
   try {
-    await client.connect();
+    // await client.connect();
     const db = client.db('BeneNestDB');
     categoryCollection = db.collection('categories');
     scholarshipCollection = db.collection('scholarships');
@@ -42,7 +48,19 @@ async function connectDB() {
     console.error(' MongoDB Connection Error:', err.message);
   }
 }
+//jwt 
+ app.post('/jwt', async (req, res) => {
+  try {
+    const userData = req.body; 
+    const token = jwt.sign(userData, process.env.JWT_ACCESS_SECRET, { expiresIn: '2d' });
 
+   
+    res.send({ token });
+  } catch (err) {
+    console.error('JWT issuing error:', err);
+    res.status(500).send({ message: 'Failed to issue token' });
+  }
+});
 //NEWSLETTER
 app.post('/newsletter', async (req, res) => {
       try {
