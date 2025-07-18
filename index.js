@@ -37,7 +37,7 @@ async function connectDB() {
     reviewCollection = db.collection('reviews');
     console.log('✅ Connected to MongoDB');
   } catch (err) {
-    console.error('❌ MongoDB Connection Error:', err.message);
+    console.error(' MongoDB Connection Error:', err.message);
   }
 }
 
@@ -84,7 +84,7 @@ app.get('/applications', async (req, res) => {
     const apps = await applicationsCollection.find(query).toArray();
     res.send(apps);
   } catch (err) {
-    console.error('❌ Error fetching applications:', err);
+    console.error(' Error fetching applications:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -95,28 +95,51 @@ app.post('/applications', async (req, res) => {
     const result = await applicationsCollection.insertOne(data);
     res.send({ insertedId: result.insertedId });
   } catch (err) {
-    console.error('❌ Error inserting application:', err);
+    console.error(' Error inserting application:', err);
     res.status(500).send({ message: 'Failed to submit application' });
   }
 });
+
 
 app.put('/applications/:id/cancel', async (req, res) => {
   try {
     const id = req.params.id;
     const result = await applicationsCollection.updateOne(
       { _id: new ObjectId(id) },
-      { $set: { applicationStatus: 'Rejected' } }
+      { $set: { applicationStatus: 'rejected' } }
     );
-    if (result.modifiedCount === 1) {
+    if (result.modifiedCount > 0) {
       res.send({ message: 'Application cancelled successfully' });
     } else {
       res.status(404).send({ message: 'Application not found or already cancelled' });
     }
   } catch (err) {
-    console.error('❌ Error cancelling application:', err);
+    console.error(' Error cancelling application:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
+
+
+
+app.put('/applications/:id/feedback', async (req, res) => {
+  try {
+    const id = req.params.id;
+    const { applicationFeedback } = req.body;
+    const result = await applicationsCollection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: { applicationFeedback } }
+    );
+    if (result.modifiedCount > 0) {
+      res.send({ message: 'Feedback added successfully' });
+    } else {
+      res.status(404).send({ message: 'Application not found or feedback unchanged' });
+    }
+  } catch (err) {
+    console.error(' Error updating feedback:', err);
+    res.status(500).send({ message: 'Internal server error' });
+  }
+});
+
 
 app.delete('/applications/:id', async (req, res) => {
   try {
@@ -128,7 +151,7 @@ app.delete('/applications/:id', async (req, res) => {
       res.status(404).send({ message: 'Not found' });
     }
   } catch (err) {
-    console.error('❌ Error deleting application:', err);
+    console.error(' Error deleting application:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -141,7 +164,7 @@ app.get('/reviews', async (req, res) => {
     const reviews = await reviewCollection.find(query).toArray();
     res.send(reviews);
   } catch (err) {
-    console.error('❌ Error fetching reviews:', err);
+    console.error(' Error fetching reviews:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -152,7 +175,7 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
     const reviews = await reviewCollection.find({ scholarshipId }).toArray();
     res.send(reviews);
   } catch (err) {
-    console.error('❌ Failed to fetch reviews by scholarshipId:', err);
+    console.error(' Failed to fetch reviews by scholarshipId:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -163,7 +186,7 @@ app.post('/reviews', async (req, res) => {
     const result = await reviewCollection.insertOne(review);
     res.send({ insertedId: result.insertedId });
   } catch (err) {
-    console.error('❌ Error creating review:', err);
+    console.error(' Error creating review:', err);
     res.status(500).send({ message: 'Failed to add review' });
   }
 });
@@ -179,7 +202,7 @@ app.put('/reviews/:id', async (req, res) => {
     );
     res.send(result.value);
   } catch (err) {
-    console.error('❌ Error updating review:', err);
+    console.error('Error updating review:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -191,7 +214,7 @@ app.delete('/reviews/:id', async (req, res) => {
     if (result.deletedCount > 0) res.send({ message: 'Deleted' });
     else res.status(404).send({ message: 'Not found' });
   } catch (err) {
-    console.error('❌ Error deleting review:', err);
+    console.error(' Error deleting review:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -204,7 +227,7 @@ app.get('/users', async (req, res) => {
     const users = await userCollection.find(query).toArray();
     res.send(users);
   } catch (err) {
-    console.error('❌ Error fetching users:', err);
+    console.error(' Error fetching users:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -226,7 +249,7 @@ app.post('/users', async (req, res) => {
     const result = await userCollection.insertOne(newUser);
     res.send({ insertedId: result.insertedId });
   } catch (err) {
-    console.error('❌ Error inserting user:', err);
+    console.error(' Error inserting user:', err);
     res.status(500).send({ message: 'Failed to create user' });
   }
 });
@@ -245,7 +268,7 @@ app.put('/users/role/:id', async (req, res) => {
       res.status(404).send({ message: 'User not found or role unchanged' });
     }
   } catch (err) {
-    console.error('❌ Error updating user role:', err);
+    console.error(' Error updating user role:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -260,7 +283,7 @@ app.delete('/users/:id', async (req, res) => {
       res.status(404).send({ message: 'User not found' });
     }
   } catch (err) {
-    console.error('❌ Error deleting user:', err);
+    console.error(' Error deleting user:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -272,7 +295,7 @@ app.get('/users/:email', async (req, res) => {
     if (!user) return res.status(404).send({ message: 'User not found' });
     res.send(user);
   } catch (err) {
-    console.error('❌ Error fetching user:', err);
+    console.error(' Error fetching user:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -288,7 +311,7 @@ app.put('/users/:email', async (req, res) => {
     );
     res.send(result);
   } catch (err) {
-    console.error('❌ Profile update error:', err);
+    console.error(' Profile update error:', err);
     res.status(500).send({ message: 'Profile update failed' });
   }
 });
@@ -316,40 +339,42 @@ app.get('/scholarships', async (req, res) => {
       data: scholarships,
     });
   } catch (err) {
-    console.error('❌ Error fetching scholarships:', err);
+    console.error('Error fetching scholarships:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
 
 
-app.put("/scholarships/:id", async (req, res) => {
+
+
+app.put('/scholarships/:id', async(req, res)=>{
+      const id = req.params.id;
+      const filter = {_id: new ObjectId(id)}
+      const options = { upsert: true};
+      const updatedScholarship = req.body;
+      const updatedDoc = {
+        $set: updatedScholarship
+      }
+      const result = await scholarshipCollection.updateOne(filter, updatedDoc, options);
+      res.send(result);
+})
+
+
+
+app.delete('/scholarships/:id', async (req, res) => {
   try {
-    const { id } = req.params;
-    const updateDoc = req.body;
-
-    
-    if (!ObjectId.isValid(id)) {
-      return res.status(400).send({ message: "Invalid scholarship id" });
+    const id = req.params.id;
+    const result = await scholarshipCollection.deleteOne({ _id: new ObjectId(id) });
+    if (result.deletedCount > 0) {
+      res.send({ success: true, _id: id });
+    } else {
+      res.status(404).send({ error: 'Not found' });
     }
-
-   
-    const result = await scholarshipCollection.findOneAndUpdate(
-      { _id: new ObjectId(id) },
-      { $set: updateDoc },
-      { returnDocument: "after" } 
-    );
-
-    if (!result.value) {
-      return res.status(404).send({ message: "Scholarship not found" });
-    }
-
-    res.send(result.value); 
   } catch (err) {
-    console.error("❌ Update error:", err);
-    res.status(500).send({ message: "Failed to update scholarship" });
+    console.error(err);
+    res.status(500).send({ error: 'Server error' });
   }
 });
-
 
 
 app.get('/scholarships/:id', async (req, res) => {
@@ -358,7 +383,7 @@ app.get('/scholarships/:id', async (req, res) => {
     const result = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
     res.send(result);
   } catch (err) {
-    console.error('❌ Error fetching scholarship:', err);
+    console.error(' Error fetching scholarship:', err);
     res.status(500).send({ message: 'Internal server error' });
   }
 });
@@ -368,7 +393,7 @@ app.post('/scholarships', async (req, res) => {
     const result = await scholarshipCollection.insertOne(req.body);
     res.send({ insertedId: result.insertedId });
   } catch (err) {
-    console.error('❌ Error adding scholarship:', err);
+    console.error('Error adding scholarship:', err);
     res.status(500).send({ message: 'Failed to add scholarship' });
   }
 });
@@ -382,7 +407,7 @@ app.get('/top-scholarships', async (req, res) => {
       .toArray();
     res.send(result);
   } catch (err) {
-    console.error('❌ Error fetching top scholarships:', err);
+    console.error(' Error fetching top scholarships:', err);
     res.status(500).send({ error: 'Internal Server Error' });
   }
 });
@@ -393,7 +418,7 @@ app.get('/categories', async (req, res) => {
     const result = await categoryCollection.find().toArray();
     res.send(result);
   } catch (err) {
-    console.error('❌ Failed to fetch categories:', err);
+    console.error(' Failed to fetch categories:', err);
     res.status(500).send({ error: 'Failed to fetch categories' });
   }
 });
