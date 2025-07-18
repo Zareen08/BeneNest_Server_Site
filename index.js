@@ -35,12 +35,66 @@ async function connectDB() {
     applicationsCollection = db.collection('applications');
     userCollection = db.collection('users');
     reviewCollection = db.collection('reviews');
+    contactCollection = db.collection('contacts');
+    newsletterCollection = db.collection('newsletter');
     console.log('✅ Connected to MongoDB');
   } catch (err) {
     console.error(' MongoDB Connection Error:', err.message);
   }
 }
 
+//NEWSLETTER
+app.post('/newsletter', async (req, res) => {
+      try {
+        const { email } = req.body;
+        if (!email || !email.includes('@')) {
+          return res.status(400).send({ message: 'Invalid email' });
+        }
+        const existing = await newsletterCollection.findOne({ email });
+        if (existing) {
+          return res.status(400).send({ message: 'Email already subscribed' });
+        }
+        const result = await newsletterCollection.insertOne({
+          email,
+          subscribedAt: new Date()
+        });
+        res.send({ message: 'Subscription successful', result });
+      } catch (err) {
+        console.error('Newsletter subscription error:', err);
+        res.status(500).send({ message: 'Server error' });
+      }
+    });
+
+    app.get('/newsletter', async (req, res) => {
+  try {
+    const result = await newsletterCollection.find().toArray();
+    res.send(result);
+  } catch (err) {
+    console.error(' Failed to fetch mail address:', err);
+    res.status(500).send({ error: 'Failed to fetch mail address' });
+  }
+});
+    
+//CONTACTS
+app.get('/contacts', async (req, res) => {
+  try {
+    const result = await contactCollection.find().toArray();
+    res.send(result);
+  } catch (err) {
+    console.error(' Failed to fetch messages:', err);
+    res.status(500).send({ error: 'Failed to fetch messages' });
+  }
+});
+ app.post('/contacts', async (req, res) => {
+      const contactData = req.body;
+      try {
+        const result = await contactCollection.insertOne(contactData);
+        res.status(200).send({ success: true, message: 'Message sent', result });
+      } catch (err) {
+        console.error(err);
+        res.status(500).send({ success: false, message: 'Failed to send message' });
+      }
+    });
 // STRIPE CHECKOUT SESSION
 app.post('/create-checkout-session', async (req, res) => {
   try {
